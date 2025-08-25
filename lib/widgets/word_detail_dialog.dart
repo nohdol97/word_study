@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import '../models/word.dart';
 import '../models/category.dart';
+import '../services/tts_service.dart';
 import '../utils/constants.dart';
 
 class WordDetailDialog extends StatelessWidget {
   final Word word;
+  final TTSService _ttsService = TTSService();
 
-  const WordDetailDialog({super.key, required this.word});
+  WordDetailDialog({super.key, required this.word});
 
   @override
   Widget build(BuildContext context) {
@@ -62,12 +64,25 @@ class WordDetailDialog extends StatelessWidget {
                     Center(
                       child: Column(
                         children: [
-                          Text(
-                            word.english,
-                            style: AppTextStyles.headline1.copyWith(
-                              fontSize: 28,
-                            ),
-                            textAlign: TextAlign.center,
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                word.english,
+                                style: AppTextStyles.headline1.copyWith(
+                                  fontSize: 28,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(width: AppSpacing.s),
+                              IconButton(
+                                icon: const Icon(Icons.volume_up),
+                                color: AppColors.primary,
+                                onPressed: () {
+                                  _ttsService.speak(word.english);
+                                },
+                              ),
+                            ],
                           ),
                           if (word.pronunciation != null) ...[
                             const SizedBox(height: AppSpacing.xs),

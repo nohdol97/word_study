@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/preferences_service.dart';
 import '../services/database_service.dart';
 import '../utils/constants.dart';
+import 'statistics_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -138,32 +139,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _buildSectionHeader('Statistics'),
             _buildSettingCard(
               children: [
-                _buildStatisticItem(
-                  'Study Streak',
-                  '$studyStreak days',
-                  Icons.local_fire_department,
-                  studyStreak > 0 ? Colors.orange : AppColors.textSecondary,
-                ),
-                const Divider(),
-                _buildStatisticItem(
-                  'Total Words',
-                  '${_statistics['total'] ?? 0}',
-                  Icons.list,
-                  AppColors.primary,
-                ),
-                const Divider(),
-                _buildStatisticItem(
-                  'Memorized',
-                  '${_statistics['memorized'] ?? 0}',
-                  Icons.check_circle,
-                  AppColors.success,
-                ),
-                const Divider(),
-                _buildStatisticItem(
-                  'Remaining',
-                  '${_statistics['remaining'] ?? 0}',
-                  Icons.pending,
-                  AppColors.warning,
+                ListTile(
+                  leading: const Icon(Icons.analytics, color: AppColors.primary),
+                  title: const Text('View Detailed Statistics'),
+                  subtitle: Text('Streak: $studyStreak days • ${_statistics['memorized'] ?? 0}/${_statistics['total'] ?? 0} words'),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const StatisticsScreen(),
+                      ),
+                    );
+                  },
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                 ),
               ],
             ),
@@ -325,22 +313,4 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildStatisticItem(
-    String title,
-    String value,
-    IconData icon,
-    Color color,
-  ) {
-    return ListTile(
-      leading: Icon(icon, color: color),
-      title: Text(title),
-      trailing: Text(
-        value,
-        style: AppTextStyles.body1.copyWith(
-          fontWeight: FontWeight.bold,
-          color: color,
-        ),
-      ),
-    );
-  }
 }

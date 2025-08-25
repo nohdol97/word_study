@@ -5,6 +5,7 @@ import '../models/category.dart';
 import '../services/database_service.dart';
 import '../utils/constants.dart';
 import '../widgets/word_detail_dialog.dart';
+import 'add_edit_word_screen.dart';
 
 class WordListScreen extends StatefulWidget {
   const WordListScreen({super.key});
@@ -81,6 +82,19 @@ class _WordListScreenState extends State<WordListScreen> {
     );
   }
 
+  Future<void> _navigateToAddEdit([Word? word]) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddEditWordScreen(word: word),
+      ),
+    );
+    
+    if (result == true) {
+      _loadWords();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -89,6 +103,10 @@ class _WordListScreenState extends State<WordListScreen> {
         title: const Text('Word List'),
         backgroundColor: AppColors.cardBackground,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.add),
+            onPressed: () => _navigateToAddEdit(),
+          ),
           IconButton(
             icon: Icon(
               _showMemorizedOnly ? Icons.star : Icons.star_outline,
@@ -102,6 +120,12 @@ class _WordListScreenState extends State<WordListScreen> {
             },
           ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _navigateToAddEdit(),
+        icon: const Icon(Icons.add),
+        label: const Text('Add Word'),
+        backgroundColor: AppColors.primary,
       ),
       body: Column(
         children: [
@@ -268,6 +292,13 @@ class _WordListScreenState extends State<WordListScreen> {
             foregroundColor: Colors.white,
             icon: word.isMemorized ? Icons.star_outline : Icons.star,
             label: word.isMemorized ? 'Unmark' : 'Memorize',
+          ),
+          SlidableAction(
+            onPressed: (_) => _navigateToAddEdit(word),
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+            icon: Icons.edit,
+            label: 'Edit',
           ),
         ],
       ),

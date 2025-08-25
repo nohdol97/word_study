@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:percent_indicator/percent_indicator.dart';
+import 'package:percent_indicator/circular_percent_indicator.dart';
 import '../services/database_service.dart';
+import '../services/preferences_service.dart';
 import '../utils/constants.dart';
-import '../models/category.dart';
 import 'study_screen.dart';
 import 'test_screen.dart';
 
@@ -43,188 +43,184 @@ class _HomeScreenState extends State<HomeScreen> {
     final progress = _statistics['total'] == 0
         ? 0.0
         : (_statistics['memorized']! / _statistics['total']!);
+    final studyStreak = PreferencesService.getStudyStreak();
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.m),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header
-              Text(
-                'Hello! 👋',
-                style: AppTextStyles.headline1,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                "Let's learn some English today!",
-                style: AppTextStyles.body2,
-              ),
-              const SizedBox(height: AppSpacing.l),
-
-              // Progress Card
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.m),
-                decoration: BoxDecoration(
-                  color: AppColors.cardBackground,
-                  borderRadius: BorderRadius.circular(AppRadius.large),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Overall Progress',
-                          style: AppTextStyles.headline3,
-                        ),
-                        Text(
-                          '${_statistics['memorized']} / ${_statistics['total']}',
-                          style: AppTextStyles.body1.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.m),
-                    LinearPercentIndicator(
-                      lineHeight: 20.0,
-                      percent: progress,
-                      backgroundColor: AppColors.divider.withOpacity(0.3),
-                      progressColor: AppColors.primary,
-                      barRadius: const Radius.circular(10),
-                      animation: true,
-                      animationDuration: 1000,
-                      center: Text(
-                        '${(progress * 100).toStringAsFixed(1)}%',
-                        style: const TextStyle(
-                          fontSize: 12,
+        child: RefreshIndicator(
+          onRefresh: _loadStatistics,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(AppSpacing.m),
+            child: Column(
+              children: [
+                const SizedBox(height: AppSpacing.l),
+                
+                // Simplified Progress Circle
+                CircularPercentIndicator(
+                  radius: 100.0,
+                  lineWidth: 12.0,
+                  animation: true,
+                  percent: progress,
+                  center: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        '${(progress * 100).toInt()}%',
+                        style: AppTextStyles.headline1.copyWith(
+                          fontSize: 40,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
                         ),
                       ),
+                      Text(
+                        'Complete',
+                        style: AppTextStyles.body2,
+                      ),
+                    ],
+                  ),
+                  progressColor: AppColors.primary,
+                  backgroundColor: AppColors.divider.withOpacity(0.2),
+                  circularStrokeCap: CircularStrokeCap.round,
+                ),
+                const SizedBox(height: AppSpacing.xl),
+
+                // Stats Row - Simplified
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    _buildSimpleStatCard(
+                      '${_statistics['memorized'] ?? 0}',
+                      'Memorized',
+                      AppColors.success,
                     ),
-                    const SizedBox(height: AppSpacing.m),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _buildStatItem(
-                          'Remaining',
-                          _statistics['remaining'].toString(),
-                          Icons.pending_outlined,
-                          Colors.orange,
-                        ),
-                        _buildStatItem(
-                          'Reviewed',
-                          _statistics['reviewed'].toString(),
-                          Icons.visibility_outlined,
-                          Colors.blue,
-                        ),
-                        _buildStatItem(
-                          'Memorized',
-                          _statistics['memorized'].toString(),
-                          Icons.check_circle_outline,
-                          Colors.green,
-                        ),
-                      ],
+                    Container(
+                      height: 40,
+                      width: 1,
+                      color: AppColors.divider.withOpacity(0.3),
+                    ),
+                    _buildSimpleStatCard(
+                      '${_statistics['remaining'] ?? 0}',
+                      'Remaining',
+                      AppColors.warning,
+                    ),
+                    Container(
+                      height: 40,
+                      width: 1,
+                      color: AppColors.divider.withOpacity(0.3),
+                    ),
+                    _buildSimpleStatCard(
+                      '$studyStreak',
+                      'Day Streak',
+                      AppColors.primary,
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: AppSpacing.l),
+                const SizedBox(height: AppSpacing.xxl),
 
-              // Quick Actions
-              Text(
-                'Quick Start',
-                style: AppTextStyles.headline3,
-              ),
-              const SizedBox(height: AppSpacing.m),
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildQuickActionCard(
-                      'Study',
-                      'Learn new words',
-                      Icons.school,
-                      AppColors.primary,
-                      () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const StudyScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.m),
-                  Expanded(
-                    child: _buildQuickActionCard(
-                      'Test',
-                      'Check your knowledge',
-                      Icons.quiz,
-                      AppColors.accent,
-                      () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const TestScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.l),
-
-              // Categories
-              Text(
-                'Categories',
-                style: AppTextStyles.headline3,
-              ),
-              const SizedBox(height: AppSpacing.m),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  crossAxisSpacing: AppSpacing.s,
-                  mainAxisSpacing: AppSpacing.s,
-                  childAspectRatio: 1,
+                // Quick Actions - Larger and Cleaner
+                _buildActionButton(
+                  'Start Learning',
+                  'Study new words',
+                  Icons.school_rounded,
+                  AppColors.primary,
+                  () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const StudyScreen(),
+                      ),
+                    );
+                  },
                 ),
-                itemCount: Categories.all.length > 6 ? 6 : Categories.all.length,
-                itemBuilder: (context, index) {
-                  final category = Categories.all[index];
-                  return _buildCategoryCard(category);
-                },
-              ),
-            ],
+                const SizedBox(height: AppSpacing.m),
+                _buildActionButton(
+                  'Take a Test',
+                  'Check your progress',
+                  Icons.quiz_rounded,
+                  AppColors.accent,
+                  () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const TestScreen(),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: AppSpacing.xxl),
+
+                // Today's Goal - Simple Card
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(AppSpacing.m),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardBackground,
+                    borderRadius: BorderRadius.circular(AppRadius.large),
+                    border: Border.all(
+                      color: AppColors.divider.withOpacity(0.2),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(AppSpacing.s),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(AppRadius.medium),
+                        ),
+                        child: const Icon(
+                          Icons.flag_rounded,
+                          color: AppColors.primary,
+                          size: 24,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.m),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Daily Goal',
+                              style: AppTextStyles.caption,
+                            ),
+                            Text(
+                              '${PreferencesService.getDailyGoal()} words',
+                              style: AppTextStyles.body1.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        studyStreak > 0 ? '🔥 $studyStreak' : 'Start today!',
+                        style: AppTextStyles.body1.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildStatItem(String label, String value, IconData icon, Color color) {
+  Widget _buildSimpleStatCard(String value, String label, Color color) {
     return Column(
       children: [
-        Icon(icon, color: color, size: 24),
-        const SizedBox(height: AppSpacing.xs),
         Text(
           value,
-          style: AppTextStyles.headline3.copyWith(color: color),
+          style: AppTextStyles.headline2.copyWith(
+            color: color,
+            fontWeight: FontWeight.bold,
+          ),
         ),
+        const SizedBox(height: AppSpacing.xs),
         Text(
           label,
           style: AppTextStyles.caption,
@@ -233,73 +229,68 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildQuickActionCard(
+  Widget _buildActionButton(
     String title,
     String subtitle,
     IconData icon,
     Color color,
     VoidCallback onTap,
   ) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.large),
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.m),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(AppRadius.large),
-          border: Border.all(color: color.withOpacity(0.3)),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color, size: 40),
-            const SizedBox(height: AppSpacing.s),
-            Text(
-              title,
-              style: AppTextStyles.body1.copyWith(
-                fontWeight: FontWeight.bold,
-                color: color,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.large),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(AppSpacing.l),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.05),
+            borderRadius: BorderRadius.circular(AppRadius.large),
+            border: Border.all(
+              color: color.withOpacity(0.2),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.m),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  icon,
+                  color: color,
+                  size: 32,
+                ),
               ),
-            ),
-            Text(
-              subtitle,
-              style: AppTextStyles.caption,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCategoryCard(Category category) {
-    return InkWell(
-      onTap: () {
-        // Navigate to word list with category filter
-      },
-      borderRadius: BorderRadius.circular(AppRadius.medium),
-      child: Container(
-        decoration: BoxDecoration(
-          color: category.color.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(AppRadius.medium),
-          border: Border.all(color: category.color.withOpacity(0.3)),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(category.icon, color: category.color, size: 28),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              category.displayName,
-              style: AppTextStyles.caption.copyWith(
-                fontWeight: FontWeight.w500,
+              const SizedBox(width: AppSpacing.m),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppTextStyles.headline3.copyWith(
+                        color: color,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      subtitle,
+                      style: AppTextStyles.caption,
+                    ),
+                  ],
+                ),
               ),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                color: color.withOpacity(0.5),
+                size: 20,
+              ),
+            ],
+          ),
         ),
       ),
     );

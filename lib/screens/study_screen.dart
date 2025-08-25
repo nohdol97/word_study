@@ -4,6 +4,7 @@ import '../models/word.dart';
 import '../models/category.dart';
 import '../services/database_service.dart';
 import '../services/preferences_service.dart';
+import '../services/tts_service.dart';
 import '../utils/constants.dart';
 
 class StudyScreen extends StatefulWidget {
@@ -17,6 +18,7 @@ class StudyScreen extends StatefulWidget {
 
 class _StudyScreenState extends State<StudyScreen> {
   final DatabaseService _databaseService = DatabaseService();
+  final TTSService _ttsService = TTSService();
   List<Word> _words = [];
   int _currentIndex = 0;
   bool _isLoading = true;
@@ -27,6 +29,13 @@ class _StudyScreenState extends State<StudyScreen> {
   void initState() {
     super.initState();
     _loadWords();
+    _ttsService.initialize();
+  }
+
+  @override
+  void dispose() {
+    _ttsService.stop();
+    super.dispose();
   }
 
   Future<void> _loadWords() async {
@@ -281,12 +290,26 @@ class _StudyScreenState extends State<StudyScreen> {
                             children: [
                               if (!_isFlipped) ...[
                                 // Front side - English word
-                                Text(
-                                  word.english,
-                                  style: AppTextStyles.headline1.copyWith(
-                                    fontSize: 36,
-                                  ),
-                                  textAlign: TextAlign.center,
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      word.english,
+                                      style: AppTextStyles.headline1.copyWith(
+                                        fontSize: 36,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    const SizedBox(width: AppSpacing.m),
+                                    IconButton(
+                                      icon: const Icon(Icons.volume_up),
+                                      iconSize: 32,
+                                      color: AppColors.primary,
+                                      onPressed: () {
+                                        _ttsService.speak(word.english);
+                                      },
+                                    ),
+                                  ],
                                 ),
                                 if (word.pronunciation != null) ...[
                                   const SizedBox(height: AppSpacing.s),
